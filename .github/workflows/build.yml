@@ -46,20 +46,20 @@ jobs:
           (cd webconfig && /usr/bin/python3 -B render.py)
 
           build_variant() {
-            local variant=$1 src=$2 sha=$3
-            shift 3
+            local variant=$1 src=$2 sha=$3 version=$4
+            shift 4
             local build="$RUNNER_TEMP/build-$variant"
             local name="deskhop-$variant-${sha:0:12}.uf2"
             cmake -S "$src" -B "$build" "$@"
             cmake --build "$build" --parallel 2
-            python3 misc/verify_uf2.py "$build/deskhop.uf2" --version 180 \
+            python3 misc/verify_uf2.py "$build/deskhop.uf2" --version "$version" \
               --bin "$build/deskhop.bin" --disk "$src/disk/disk.img" --html "$src/webconfig/config.htm"
             cp "$build/deskhop.uf2" "artifacts/$name"
           }
 
-          build_variant stock "$RUNNER_TEMP/stock" "$STOCK_SHA"
-          build_variant split-hid . "$GITHUB_SHA" -DDH_MX_MASTER_3S=OFF
-          build_variant mx-master-3s . "$GITHUB_SHA" -DDH_MX_MASTER_3S=ON
+          build_variant stock "$RUNNER_TEMP/stock" "$STOCK_SHA" 180
+          build_variant split-hid . "$GITHUB_SHA" 180 -DDH_MX_MASTER_3S=OFF
+          build_variant mx-master-3s-v0.81 . "$GITHUB_SHA" 181 -DDH_MX_MASTER_3S=ON
 
           cd artifacts
           sha256sum *.uf2 | tee SHA256SUMS

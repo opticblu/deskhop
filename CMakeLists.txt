@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.6)
 ## Version Configuration.
 ## Define e.g. 0.72 as major 0 and minor 72
 set(VERSION_MAJOR 0)
-set(VERSION_MINOR 80)
 
 ## Release Type Selection
 option(DH_MX_MASTER_3S "Enable Logitech Bolt MX Master 3S thumb gestures" ON)
@@ -14,6 +13,14 @@ option(DH_DEBUG_CDC_FLASH "Enable CDC command to trigger bootloader mode" OFF)
 set(DP_PIN_DEFAULT 14 CACHE STRING "Default USB D+ Pin Number")
 set(PIO_USE_TINYUSB 1 CACHE STRING "Make TinyUSB Manage the PIO USB Port")
 set(PICO_BOARD "pico")
+
+# The older board pulls a peer image only when its version is higher.
+# Keep the comparison build at the upstream version.
+if (DH_MX_MASTER_3S)
+  set(VERSION_MINOR 81)
+else()
+  set(VERSION_MINOR 80)
+endif()
 
 ## Pico SDK Configuration
 set(PICO_SDK_FETCH_FROM_GIT off)

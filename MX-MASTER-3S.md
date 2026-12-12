@@ -15,13 +15,28 @@ check it with `shasum -a 256 -c SHA256SUMS` from the extracted directory.
 | `deskhop-split-hid-` | Same USB interfaces and CRC display fix, no Logitech code |
 | `deskhop-stock-` | Unmodified upstream source at `7c1e7b2171849115a1e2062cd810a8de6c370083` |
 
-**Flash the same image to both boards.** All three report v0.80. Upstream only
-automatically copies a *newer* firmware version to the peer. Start with the
-[standard flashing instructions](README.md#upgrading-firmware). BOOTSEL on
-each Pico lets you explicitly target both boards. Keep an independent input
-device available. For rollback, load the stock image or your previous known
-good firmware on **both** boards. Power-cycle the mouse to clear temporary
-button diversion when reverting. These builds keep the upstream config format.
+## Upgrade from standard v0.80
+
+Use **one universal** `deskhop-mx-master-3s-v0.81-*.uf2` for either board.
+Keep both connected and powered. Press Left Ctrl + Right Shift + C + O, then
+copy that file once to the DESKHOP drive. Leave both boards powered while the
+first reboots and the other copies the newer firmware. Wait for normal input
+to return before checking both outputs in the web config for v0.81 and the
+same running firmware checksum.
+
+This fork uses v0.81 (181 internally) for the MX build. The stock and
+split-HID comparison images remain v0.80 (180). A peer only pulls a strictly
+newer version, and the receiving firmware must allow cross-board updates.
+Equal-version rebuilds do not propagate. Use the
+[BOOTSEL method](README.md#upgrading-firmware) for individual boards if needed.
+
+**Rollback to v0.80** requires loading the older image onto each Pico. Keep
+the other board disconnected while flashing each one so a running v0.81 peer
+cannot immediately reinstall itself. Reconnect the pair after both are on
+the same version. Power-cycle the mouse to clear temporary button diversion.
+These builds keep the upstream config format.
+
+## Set up gestures
 
 1. Use the mouse channel paired to the Bolt receiver plugged into DeskHop.
    With port enforcement enabled, use the mouse port.
@@ -91,7 +106,7 @@ settings or persistent mouse remappings are required.
 bash tests/run.sh
 cmake -S . -B build -DDH_MX_MASTER_3S=ON
 cmake --build build
-python3 misc/verify_uf2.py build/deskhop.uf2 --bin build/deskhop.bin --disk disk/disk.img --html webconfig/config.htm --version 180
+python3 misc/verify_uf2.py build/deskhop.uf2 --bin build/deskhop.bin --disk disk/disk.img --html webconfig/config.htm --version 181
 ```
 
 Set `-DDH_MX_MASTER_3S=OFF` for the split-HID build. Tests replay synthetic
