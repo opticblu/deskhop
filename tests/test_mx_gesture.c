@@ -117,7 +117,7 @@ static void replay_swipe(void) {
     assert(mx_receiver_report(2, 3, motion, 20));
     thumb[5] = 0;
     assert(mx_receiver_report(2, 3, thumb, 20));
-    pair(1, HID_KEY_ARROW_LEFT);
+    pair(1, HID_KEY_ARROW_RIGHT); // Raw X = -96 drags the desktop left.
     mx_receiver_unmount(2, 3);
 }
 int main(void) {
@@ -126,7 +126,10 @@ int main(void) {
     mx_gesture_raw(2, -3, 2);
     release();
     pair(1, HID_KEY_ARROW_UP);
-    const int vectors[][3] = {{-80,0,80}, {80,0,79}, {0,-80,81}, {0,80,82}};
+    const int vectors[][3] = {
+        {-80, 0, HID_KEY_ARROW_RIGHT}, {80, 0, HID_KEY_ARROW_LEFT},
+        {0, -80, HID_KEY_ARROW_DOWN}, {0, 80, HID_KEY_ARROW_UP},
+    };
     for (unsigned i = 0; i < 4; i++) {
         start(MACOS);
         mouse_values_t m = {.move_x = 1000, .move_y = -60};
@@ -148,8 +151,20 @@ int main(void) {
     release();
     pair(9, HID_KEY_ARROW_LEFT);
     start(WINDOWS);
+    mx_gesture_raw(2, 100, 5);
+    release();
+    pair(9, HID_KEY_ARROW_RIGHT);
+    start(WINDOWS);
     release();
     pair(8, HID_KEY_TAB);
+    start(MACOS);
+    s->gaming_mode = true;
+    mouse_values_t relative = {.move_x = -100, .move_y = 4};
+    mx_gesture_motion(2, &relative);
+    mx_gesture_raw(2, -100, 4);
+    release();
+    assert(relative.move_x == -100 && relative.move_y == 4);
+    assert(!s->kbd_queue.count && !sent);
     start(LINUX);
     mx_gesture_raw(2, 100, 0);
     release();
@@ -221,6 +236,6 @@ int main(void) {
     assert(!s->kbd_queue.count);
     remote.data[0] = MX_RIGHT;
     mx_gesture_receive(&remote, s);
-    pair(1, HID_KEY_ARROW_RIGHT);
+    pair(1, HID_KEY_ARROW_LEFT); // Remote right drag reveals the left Space.
     puts("MX gestures, cancellation, key pairs, passthrough and board routing OK");
 }

@@ -12,8 +12,9 @@
  * ratchet button, middle click and side buttons keep their normal functions. */
 static const mx_binding_t mac_bindings[MX_ACTION_COUNT] = {
     [MX_TAP]   = {KEYBOARD_MODIFIER_LEFTCTRL, HID_KEY_ARROW_UP},    // Mission Control
-    [MX_LEFT]  = {KEYBOARD_MODIFIER_LEFTCTRL, HID_KEY_ARROW_LEFT},  // Previous Space
-    [MX_RIGHT] = {KEYBOARD_MODIFIER_LEFTCTRL, HID_KEY_ARROW_RIGHT}, // Next Space
+    // Drag the desktop with the mouse. The opposite Space comes into view.
+    [MX_LEFT]  = {KEYBOARD_MODIFIER_LEFTCTRL, HID_KEY_ARROW_RIGHT}, // Space on the right
+    [MX_RIGHT] = {KEYBOARD_MODIFIER_LEFTCTRL, HID_KEY_ARROW_LEFT},  // Space on the left
     [MX_UP]    = {KEYBOARD_MODIFIER_LEFTCTRL, HID_KEY_ARROW_DOWN},  // App Exposé
     [MX_DOWN]  = {KEYBOARD_MODIFIER_LEFTCTRL, HID_KEY_ARROW_UP},    // Mission Control
 };

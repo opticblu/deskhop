@@ -17,7 +17,7 @@ set(PICO_BOARD "pico")
 # The older board pulls a peer image only when its version is higher.
 # Keep the comparison build at the upstream version.
 if (DH_MX_MASTER_3S)
-  set(VERSION_MINOR 81)
+  set(VERSION_MINOR 82)
 else()
   set(VERSION_MINOR 80)
 endif()

@@ -59,7 +59,7 @@ jobs:
 
           build_variant stock "$RUNNER_TEMP/stock" "$STOCK_SHA" 180
           build_variant split-hid . "$GITHUB_SHA" 180 -DDH_MX_MASTER_3S=OFF
-          build_variant mx-master-3s-v0.81 . "$GITHUB_SHA" 181 -DDH_MX_MASTER_3S=ON
+          build_variant mx-master-3s-v0.82 . "$GITHUB_SHA" 182 -DDH_MX_MASTER_3S=ON
 
           cd artifacts
           sha256sum *.uf2 | tee SHA256SUMS

@@ -1,6 +1,6 @@
 # DeskHop - Fast Desktop Switching
 
-> **MX Master 3S branch** — See the [firmware selection, gestures and rollback guide](MX-MASTER-3S.md) before flashing. From standard v0.80, copy the universal MX v0.81 UF2 once to DESKHOP and leave both boards powered for the automatic update.
+> **MX Master 3S branch** — See the [firmware selection, gestures and rollback guide](MX-MASTER-3S.md) before flashing. From standard v0.80 or MX v0.81, copy the universal MX v0.82 UF2 once to DESKHOP and leave both boards powered for the automatic update.
 
 Did you ever notice how, in the crazy world of tech, there's always that one quirky little project trying to solve a problem so niche that its only competitors might be a left-handed screwdriver and a self-hiding alarm clock?
 
