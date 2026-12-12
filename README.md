@@ -1,5 +1,7 @@
 # DeskHop - Fast Desktop Switching
 
+> **MX Master 3S branch** — See the [firmware selection, gestures and rollback guide](MX-MASTER-3S.md) before flashing. Use the same image on both boards.
+
 Did you ever notice how, in the crazy world of tech, there's always that one quirky little project trying to solve a problem so niche that its only competitors might be a left-handed screwdriver and a self-hiding alarm clock?
 
 I use two different computers in my daily workflow and share a single keyboard/mouse pair between them. Trying several USB switching boxes found on Amazon made me realize they all suffer from similar issues - it takes a while to switch, the process is quite clumsy when trying to find the button and frankly, it just doesn't get any better with time.

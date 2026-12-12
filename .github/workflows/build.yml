@@ -2,47 +2,72 @@ name: Build
 
 on:
   push:
-    branches:
-      - main
+    branches: [main, feature/mx-master-3s]
   pull_request:
-    branches: 
-      - main
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      STOCK_SHA: 7c1e7b2171849115a1e2062cd810a8de6c370083
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
     steps:
+      - name: Checkout with stock history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-    - name: Install build deps
-      shell: bash
-      run: |
-        sudo apt-get install -y \
-          gcc-arm-none-eabi \
-          libnewlib-arm-none-eabi \
-          dosfstools
+      - name: Run host tests
+        run: bash tests/run.sh
 
-    - name: Checkout
-      uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi python3-jinja2
+          arm-none-eabi-gcc --version
+          cmake --version
 
-    - name: Render webconfig
-      shell: bash
-      working-directory: webconfig
-      run: make
-    
-    - name: Build disk image
-      shell: bash
-      working-directory: disk
-      run: ./create.sh
+      - name: Build and verify all variants
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/stock" artifacts
+          git archive "$STOCK_SHA" | tar -x -C "$RUNNER_TEMP/stock"
 
-    - name: Build firmware
-      shell: bash
-      run: |
-        cmake -S . -B build
-        cmake --build build
+          # Build with the committed disk image so timestamps do not vary.
+          # Check its contents against each revision's freshly rendered UI.
+          (cd "$RUNNER_TEMP/stock/webconfig" && /usr/bin/python3 -B render.py)
+          (cd webconfig && /usr/bin/python3 -B render.py)
 
-    - name: Publish artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: deskhop-gha-${{ github.run_number }}
-        path: build/deskhop.uf2
+          build_variant() {
+            local variant=$1 src=$2 sha=$3
+            shift 3
+            local build="$RUNNER_TEMP/build-$variant"
+            local name="deskhop-$variant-${sha:0:12}.uf2"
+            cmake -S "$src" -B "$build" "$@"
+            cmake --build "$build" --parallel 2
+            python3 misc/verify_uf2.py "$build/deskhop.uf2" --version 180 \
+              --bin "$build/deskhop.bin" --disk "$src/disk/disk.img" --html "$src/webconfig/config.htm"
+            cp "$build/deskhop.uf2" "artifacts/$name"
+          }
+
+          build_variant stock "$RUNNER_TEMP/stock" "$STOCK_SHA"
+          build_variant split-hid . "$GITHUB_SHA" -DDH_MX_MASTER_3S=OFF
+          build_variant mx-master-3s . "$GITHUB_SHA" -DDH_MX_MASTER_3S=ON
+
+          cd artifacts
+          sha256sum *.uf2 | tee SHA256SUMS
+          test "$(cut -d' ' -f1 SHA256SUMS | sort -u | wc -l)" -eq 3
+
+      - name: Upload verified firmware and checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deskhop-${{ github.sha }}-${{ github.run_attempt }}
+          path: artifacts/
+          if-no-files-found: error
