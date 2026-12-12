@@ -21,12 +21,20 @@ void mx_gesture_cancel(void) {
     hold.addr = 0;
 }
 
-static bool enabled(device_t *state) {
+static bool profile_active(device_t *state) {
     if (state->config_mode_active || state->gaming_mode || state->reboot_requested ||
-        state->mouse_buttons || state->active_output >= NUM_SCREENS)
+        state->active_output >= NUM_SCREENS)
         return false;
     uint8_t os = state->config.output[state->active_output].os;
     return os == MACOS || os == WINDOWS;
+}
+
+bool mx_gesture_profile_active(void) {
+    return profile_active(&global_state);
+}
+
+static bool enabled(device_t *state) {
+    return !state->mouse_buttons && profile_active(state);
 }
 
 /* Send a single semantic event over UART. The destination owns BOTH key edges,

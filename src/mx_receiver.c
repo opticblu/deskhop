@@ -30,7 +30,7 @@ static struct {
     phase_t phase;
     bool busy;       /* TinyUSB owns tx until SET_REPORT completion. */
     bool waiting;    /* The separate interrupt reply may arrive before completion. */
-    bool pressed, skip_first_xy;
+    bool pressed, skip_first_xy, diverted, sleeping;
     uint64_t due, last_input;
     uint8_t tx[20];
 } mx;
@@ -41,6 +41,8 @@ static uint8_t short_addr, short_instance;
 static void probe(uint8_t slot, uint64_t delay) {
     mx_gesture_cancel();
     mx.pressed = false;
+    mx.sleeping = false;
+    mx.diverted = false;
     mx.waiting = false;
     mx.slot = slot;
     mx.phase = FIND_INFO;
@@ -99,7 +101,15 @@ void tuh_hid_set_report_complete_cb(uint8_t addr, uint8_t instance, uint8_t repo
 }
 
 void mx_receiver_task(void) {
-    if (!mx.addr || mx.busy || mx.phase == READY || time_us_64() < mx.due)
+    if (!mx.addr || mx.busy || mx.sleeping)
+        return;
+    if (mx.phase == READY) {
+        if (mx.diverted == mx_gesture_profile_active())
+            return;
+        /* Recheck identity before changing the control on an output/mode change. */
+        probe(mx.slot, 0);
+    }
+    if (time_us_64() < mx.due)
         return;
     if (mx.waiting) {
         next_slot(); /* Timed out. Revisit this slot on the next scan. */
@@ -128,7 +138,9 @@ void mx_receiver_task(void) {
             tx[2] = mx.feature;
             tx[3] |= 0x30; /* setCidReporting */
             tx[5] = THUMB_CID;
-            tx[6] = 0x33; /* Temporary diversion + raw XY while held, both valid bits. */
+            /* Both valid bits. Clear temporary diversion and raw XY together
+               when the active output no longer uses gestures. */
+            tx[6] = mx_gesture_profile_active() ? 0x33 : 0x22;
             break;
         case READY:
             return;
@@ -176,10 +188,11 @@ static void handle_reply(const uint8_t *r, uint16_t len) {
             mx.phase = FIND_CONTROLS;
             break;
         case DIVERT:
-            if (r[4] || r[5] != THUMB_CID || (r[6] & 0x11) != 0x11) {
+            if (r[4] || r[5] != THUMB_CID || (r[6] & 0x11) != (mx.tx[6] & 0x11)) {
                 next_slot();
                 return;
             }
+            mx.diverted = (r[6] & 1) != 0;
             mx.phase = READY;
             mx.last_input = time_us_64();
             break;
@@ -188,32 +201,43 @@ static void handle_reply(const uint8_t *r, uint16_t len) {
     }
 }
 
+/* Only ordinary pointer input counts as mouse activity on a shared receiver.
+   A paired keyboard must not mask a mouse sleep / wake without notification. */
+void mx_receiver_mouse_input(uint8_t addr) {
+    if (!mx.addr || addr != mx.addr || (!mx.sleeping && mx.phase != READY))
+        return;
+    uint64_t now = time_us_64();
+    if (mx.sleeping || now - mx.last_input > IDLE_US)
+        probe(mx.slot, 0);
+    mx.last_input = now;
+}
+
 bool mx_receiver_report(uint8_t addr, uint8_t instance, const uint8_t *r, uint16_t len) {
     if (!mx.addr || addr != mx.addr)
         return false;
     bool short_interface = addr == short_addr && instance == short_instance;
-    if (instance != mx.instance && !short_interface) {
-        /* Some receivers omit reconnect notifications. After idle, re-discover on
-         * actual input instead of periodically waking a sleeping mouse. */
-        if (mx.phase == READY) {
-            uint64_t now = time_us_64();
-            if (now - mx.last_input > IDLE_US)
-                probe(mx.slot, 0);
-            mx.last_input = now;
-        }
+    if (instance != mx.instance && !short_interface)
         return false;
-    }
 
     if (!r || !((instance == mx.instance && len == 20 && r[0] == LONG_ID) ||
                 (len == 7 && r[0] == SHORT_ID)))
         return false;
+    /* A link-down event on the known mouse suspends polling until activity.
+       A slot that wakes mid-scan still needs a full model check. */
+    if (r[2] == 0x41 && r[3] == 0x10 && r[1] && r[1] <= BOLT_SLOTS) {
+        if (r[4] & 0x40) {
+            if (r[1] == mx.slot && mx.phase == READY) {
+                probe(mx.slot, 0);
+                mx.sleeping = true;
+            }
+        } else if (r[1] == mx.slot || mx.phase != READY) {
+            probe(r[1], 100000);
+        }
+        return true;
+    }
     if (r[1] != mx.slot)
         return true;
-
-    /* Bolt wireless connection notification. Recheck identity even if slot is unchanged. */
-    if (r[2] == 0x41 && r[3] == 0x10) {
-        probe(mx.slot, (r[4] & 0x40) ? RESCAN_US : 100000);
-    } else if (mx.phase == READY && r[2] == mx.feature && r[3] == 0 && len == 20) {
+    if (mx.phase == READY && mx.diverted && r[2] == mx.feature && r[3] == 0 && len == 20) {
         /* Diverted button events list the up-to-four currently held CIDs. */
         bool pressed = false;
         for (unsigned i = 4; i < 12; i += 2)

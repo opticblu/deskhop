@@ -9,7 +9,8 @@ static uint64_t now;
 static uint16_t vid = 0x046d, pid = 0xc548;
 static uint8_t *pending;
 static unsigned sends, presses, releases, deltas;
-static bool refuse, held;
+static bool refuse, held, active = true;
+bool mx_gesture_profile_active(void) { return active; }
 
 static uint64_t time_us_64(void) { return now; }
 
@@ -86,7 +87,7 @@ static void discover(uint8_t slot) {
     assert(mx.waiting);
     reply(13, 0);
     assert(pending && pending[1] == slot && pending[2] == 13 && pending[3] >> 4 == 3);
-    assert(!pending[4] && pending[5] == 0xc3 && pending[6] == 0x33);
+    assert(!pending[4] && pending[5] == 0xc3 && pending[6] == (active ? 0x33 : 0x22));
     for (int i = 7; i < 20; i++)
         assert(!pending[i]);
 }
@@ -187,13 +188,36 @@ int main(void) {
     assert(!pending);
     assert(!mx_receiver_report(ADDR, 1, event, sizeof(event)));
     advance(0);
+    assert(!pending); /* A keyboard report is not a mouse wake. */
+    mx_receiver_mouse_input(ADDR);
+    advance(0);
     discover(5);
     memcpy(ack, pending, 20);
     complete(20);
     assert(mx_receiver_report(ADDR, HIDPP, ack, sizeof(ack)));
+    active = false;
+    advance(0);
+    discover(5);
+    memcpy(ack, pending, 20);
+    complete(20);
+    assert(mx_receiver_report(ADDR, HIDPP, ack, sizeof(ack)));
+    assert(!mx.diverted);
     event[5] = 0xc3;
     assert(mx_receiver_report(ADDR, HIDPP, event, sizeof(event)));
+    assert(!held);
+    active = true;
+    advance(0);
+    discover(5);
+    memcpy(ack, pending, 20);
+    complete(20);
+    assert(mx_receiver_report(ADDR, HIDPP, ack, sizeof(ack)));
+    assert(mx.diverted);
+    assert(mx_receiver_report(ADDR, HIDPP, event, sizeof(event)));
     assert(held);
+    uint8_t sleep[] = {0x10, 5, 0x41, 0x10, 0x42, 0x34, 0xb0};
+    assert(mx_receiver_report(ADDR, 2, sleep, sizeof(sleep)));
+    advance(RESCAN_US * 2);
+    assert(!pending && mx.sleeping && !held);
     uint8_t reconnect[] = {0x10, 5, 0x41, 0x10, 2, 0x34, 0xb0};
     assert(mx_receiver_report(ADDR, 2, reconnect, sizeof(reconnect)));
     assert(!held && releases == 1);

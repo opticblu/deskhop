@@ -358,6 +358,7 @@ void process_mouse_report(uint8_t *raw_report, int len, uint8_t itf, hid_interfa
     extract_report_values(raw_report, len, state, &values, iface);
 
 #ifdef DH_MX_MASTER_3S
+    mx_receiver_mouse_input(iface->device_addr);
     mx_gesture_motion(iface->device_addr, &values);
 #endif
 

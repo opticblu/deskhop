@@ -75,9 +75,10 @@ one pointing device on that receiver.
 The destination board generates both key edges from one action. A busy
 keyboard, drag, configuration mode, gaming mode, unsupported OS or full queue
 can suppress shortcuts. A button or scroll event cancels gesture recognition.
-Once configured, the mouse may still route motion to HID++ while the thumb is
-held even if shortcuts are suppressed. An unsupported model ID or missing
-acknowledgement leaves gestures unavailable. Hardware validation is pending.
+When switching to an unsupported OS, gaming mode or config mode, DeskHop
+requests that the mouse release thumb diversion. Allow time for the receiver
+to acknowledge the change. An unsupported model ID or missing acknowledgement
+leaves gestures unavailable. Hardware validation is pending.
 
 ## Development
 
