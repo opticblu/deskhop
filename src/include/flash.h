@@ -10,6 +10,7 @@
  */
 
 #pragma once
+#include <stddef.h>
 #include <stdint.h>
 #include <hardware/flash.h>
 
@@ -17,11 +18,15 @@
  *  Firmware Metadata
  *==============================================================================*/
 
-typedef struct {
+/* misc/crc32.py writes the on-flash header as little-endian <IHI. */
+typedef struct __attribute__((packed)) {
     uint32_t magic;
     uint16_t version;
     uint32_t checksum;
 } firmware_metadata_t;
+
+_Static_assert(sizeof(firmware_metadata_t) == 10 && offsetof(firmware_metadata_t, checksum) == 6,
+               "Firmware CRC layout must match misc/crc32.py");
 
 extern firmware_metadata_t _firmware_metadata;
 #define FIRMWARE_METADATA_MAGIC   0xf00d
