@@ -6,6 +6,7 @@ set(VERSION_MAJOR 0)
 set(VERSION_MINOR 80)
 
 ## Release Type Selection
+option(DH_MX_MASTER_3S "Enable Logitech Bolt MX Master 3S thumb gestures" ON)
 option(DH_DEBUG "Build a debug version" OFF)
 option(DH_DEBUG_CDC_FLASH "Enable CDC command to trigger bootloader mode" OFF)
 
@@ -116,6 +117,11 @@ target_compile_definitions(${binary}
     PIO_USB_DP_PIN_DEFAULT=${DP_PIN_DEFAULT}
     __disk_file_path__="${DISK_BIN}"
 )
+
+if (DH_MX_MASTER_3S)
+  target_sources(${binary} PRIVATE ${SRC_DIR}/mx_receiver.c ${SRC_DIR}/mx_gesture.c)
+  target_compile_definitions(${binary} PRIVATE DH_MX_MASTER_3S=1)
+endif()
 
 ## Support building a debug version
 if (DH_DEBUG)

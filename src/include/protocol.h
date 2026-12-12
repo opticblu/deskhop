@@ -36,6 +36,9 @@ enum packet_type_e {
     PROXY_PACKET_MSG     = 23,
     REQUEST_BYTE_MSG     = 24,
     RESPONSE_BYTE_MSG    = 25,
+#ifdef DH_MX_MASTER_3S
+    MX_GESTURE_MSG       = 26,
+#endif
 };
 
 typedef enum {

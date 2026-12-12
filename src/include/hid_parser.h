@@ -168,6 +168,9 @@ struct hid_interface_t {
     report_t system;
     uint8_t report_handler[REPORT_ID_MAP_SIZE];
     uint8_t protocol;
+#ifdef DH_MX_MASTER_3S
+    uint8_t device_addr;  // Match the mouse interface to the Bolt vendor interface.
+#endif
     bool uses_report_id;
 };
 

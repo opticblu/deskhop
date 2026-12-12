@@ -49,8 +49,12 @@ void usb_device_task(device_t *state) {
 }
 
 void usb_host_task(device_t *state) {
-    if (tuh_inited())
+    if (tuh_inited()) {
         tuh_task();
+#ifdef DH_MX_MASTER_3S
+        mx_receiver_task();
+#endif
+    }
 }
 
 mouse_report_t *screensaver_pong(device_t *state) {

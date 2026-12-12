@@ -63,6 +63,9 @@ const uart_handler_t uart_handler[] = {
     {.type = KEYBOARD_REPORT_MSG, .handler = handle_keyboard_uart_msg},
     {.type = MOUSE_REPORT_MSG, .handler = handle_mouse_abs_uart_msg},
     {.type = OUTPUT_SELECT_MSG, .handler = handle_output_select_msg},
+#ifdef DH_MX_MASTER_3S
+    {.type = MX_GESTURE_MSG, .handler = mx_gesture_receive},
+#endif
 
     /* Box control */
     {.type = MOUSE_ZOOM_MSG, .handler = handle_mouse_zoom_msg},

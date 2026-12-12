@@ -38,6 +38,10 @@
 #include "handlers.h"
 #include "keyboard.h"
 #include "mouse.h"
+#ifdef DH_MX_MASTER_3S
+#include "mx_receiver.h"
+#include "mx_gesture.h"
+#endif
 #include "packet.h"
 #include "pinout.h"
 #include "screen.h"

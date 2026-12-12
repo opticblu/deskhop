@@ -176,6 +176,10 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance) {
 
     hid_interface_t *iface = &global_state.iface[dev_addr-1][instance];
 
+#ifdef DH_MX_MASTER_3S
+    mx_receiver_unmount(dev_addr, instance);
+#endif
+
     switch (itf_protocol) {
         case HID_ITF_PROTOCOL_KEYBOARD:
             global_state.keyboard_connected = false;
@@ -207,6 +211,12 @@ void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance, uint8_t const *desc_re
 
     /* Parse the report descriptor into our internal structure. */
     parse_report_descriptor(iface, desc_report, desc_len);
+
+#ifdef DH_MX_MASTER_3S
+    iface->device_addr = dev_addr;
+    if (!global_state.config.enforce_ports || BOARD_ROLE != OUTPUT_A)
+        mx_receiver_mount(dev_addr, instance, desc_report, desc_len);
+#endif
 
     switch (itf_protocol) {
         case HID_ITF_PROTOCOL_KEYBOARD:
@@ -268,6 +278,13 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance, uint8_t cons
         return;
 
     hid_interface_t *iface = &global_state.iface[dev_addr-1][instance];
+
+#ifdef DH_MX_MASTER_3S
+    if (mx_receiver_report(dev_addr, instance, report, len)) {
+        tuh_hid_receive_report(dev_addr, instance);
+        return;
+    }
+#endif
 
     /* Calculate a device index that distinguishes between different devices
        while staying within the bounds of MAX_DEVICES.
